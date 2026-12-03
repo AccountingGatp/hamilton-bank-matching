@@ -27,7 +27,7 @@ def page_layout(page):
         lines.append(rendered)
 
     for baseline, x, text in sorted(entries):
-        marker = text.startswith(('*start*', '*end*'))
+        marker = text.casefold().startswith(('*start*', '*end*'))
         if marker or (last_baseline is not None and baseline - last_baseline > 2):
             flush()
             row.clear()

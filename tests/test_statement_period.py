@@ -34,23 +34,32 @@ class StatementPeriodTest(unittest.TestCase):
             statement, prior, register, aging, output = (
                 folder / name for name in ('bank.pdf', 'prior.pdf', 'reg.xlsx', 'aging.xlsx', 'report.xlsx')
             )
-            write_pdf(statement, [
+            statement_rows = [
                 [(28, 'December 18, 2024 through January 8, 2025')],
                 [(28, 'Account Number:'), (150, '43210')],
                 [(28, 'Beginning Balance'), (490, '$100.00')],
                 [(28, 'Deposits and Additions'), (465, '2'), (490, '$15.00')],
-                [(28, 'Ending Balance'), (465, '2'), (490, '$115.00')],
+                [(28, 'ATM & Debit Card Withdrawals'), (465, '1'), (490, '-3.00')],
+                [(28, 'Electronic Withdrawals'), (465, '1'), (490, '-2.00')],
+                [(28, 'Ending Balance'), (465, '4'), (490, '$110.00')],
                 [(28, '*start*deposits and additions')],
                 [(28, '12/19'), (79, 'First receipt'), (490, '$5.00')],
                 [(28, '01/06'), (79, 'Second receipt'), (490, '$10.00')],
                 [(28, 'Total Deposits and Additions'), (490, '$15.00')],
                 [(28, '*end*deposits and additions')],
-            ])
+                [(28, '*START*ATMdebitwithdrawal')],
+                [(28, '01/07'), (79, 'Card purchase'), (490, '$3.00')],
+                [(28, '*END*ATMdebitwithdrawal')],
+                [(28, '*start*electronicwithdrawal')],
+                [(28, '01/07'), (79, 'Electronic payment'), (490, '$2.00')],
+                [(28, '*end*electronicwithdrawal')],
+            ]
+            write_pdf(statement, statement_rows)
             write_pdf(prior, [
                 [(28, 'Savings XXXX3210')],
-                [(28, 'Statement Date'), (200, '12/17/2024')],
+                [(28, 'Statement Date'), (200, '12/18/2024')],
                 [(28, 'Statement Ending Balance'), (490, '100.00')],
-                [(28, 'Register Balance (as of 12/17/2024)'), (490, '100.00')],
+                [(28, 'Register Balance (as of 12/18/2024)'), (490, '100.00')],
             ])
             write_xlsx(register, [
                 ['Example / Property'],
@@ -83,7 +92,12 @@ class StatementPeriodTest(unittest.TestCase):
             result = output_summary(output)
             self.assertEqual(result['period'], '2024-12-18 to 2025-01-08')
             self.assertEqual(result['filename'], 'Matching_Statement_Example_Property_3210_2024-12-18_to_2025-01-08.xlsx')
-            self.assertEqual(result['bank'], 115)
-            self.assertEqual(result['adjusted'], 115)
+            self.assertEqual(result['bank'], 110)
+            self.assertEqual(result['adjusted'], 110)
             self.assertEqual(result['difference'], 0)
-            self.assertEqual(result['exceptions'], 0)
+            self.assertEqual(result['exceptions'], 2)
+
+            statement_rows[8][0] = (28, '12/18')
+            write_pdf(statement, statement_rows)
+            with self.assertRaisesRegex(ValueError, 'transactions on 12/18/2024'):
+                run(statement, register, prior, aging, folder / 'overlap.xlsx')

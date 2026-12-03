@@ -23,11 +23,11 @@ LONG_DAY = r'[A-Za-z]+ \d{1,2}, \d{4}'
 MONTH = r'[A-Za-z]+ \d{4}'
 PERIOD_DATE = rf'(?:{LONG_DAY}|{FULL_DAY}|\d{{4}}-\d{{2}}-\d{{2}}|{MONTH})'
 SECTIONS = {
-    'deposits and additions': ('Deposits and Additions', 1),
-    'atm debit withdrawal': ('ATM & Debit Card Withdrawals', -1),
-    'electronic withdrawal': ('Electronic Withdrawals', -1),
-    'checks paid': ('Checks Paid', -1),
-    'other withdrawals': ('Other Withdrawals', -1),
+    'depositsandadditions': ('Deposits and Additions', 1),
+    'atmdebitwithdrawal': ('ATM & Debit Card Withdrawals', -1),
+    'electronicwithdrawal': ('Electronic Withdrawals', -1),
+    'checkspaid': ('Checks Paid', -1),
+    'otherwithdrawals': ('Other Withdrawals', -1),
     'fees': ('Fees', -1),
 }
 
@@ -144,11 +144,12 @@ def read_chase(path):
             active = None
             page += 1
             continue
-        if line.startswith('*start*'):
+        marker = line.casefold()
+        if marker.startswith('*start*'):
             flush()
-            active = line.removeprefix('*start*').strip()
+            active = ''.join(marker.removeprefix('*start*').split())
             continue
-        if line.startswith('*end*'):
+        if marker.startswith('*end*'):
             # Chase sometimes prints this marker before the final amount or continuation.
             continue
         if active not in SECTIONS or not line or re.fullmatch(r'\d{18,}', line):
@@ -183,8 +184,15 @@ def read_chase(path):
         rows = [item for item in activity if item.kind == label]
         if summary is None and not rows:
             continue
-        if summary is None or (len(rows), sum(x.cents for x in rows)) != (int(summary[1]), sign * abs(cents(summary[2]))):
-            raise ValueError(f'{label} extracted count or amount differs from the Chase summary.')
+        if summary is None:
+            raise ValueError(f'Found {label} transactions with no corresponding Chase summary line.')
+        expected = int(summary[1]), sign * abs(cents(summary[2]))
+        extracted = len(rows), sum(item.cents for item in rows)
+        if extracted != expected:
+            raise ValueError(
+                f'{label}: Chase reports {expected[0]} transactions totaling ${abs(expected[1]) / 100:,.2f}. '
+                f'The app read {extracted[0]} totaling ${abs(extracted[1]) / 100:,.2f}.'
+            )
     if len(activity) != int(close[1]) or opening + sum(x.cents for x in activity) != closing:
         raise ValueError('Extracted Chase rows do not tie to the statement count and balances.')
     if any(not start <= item.day <= end for item in activity):
@@ -254,8 +262,8 @@ def read_prior(path, start):
     text = pdf_text(path)
     account = required(text, r'X{3,}(\d{4})\b', 'prior ResMan account number')[1]
     closing_day = full_day(required(text, rf'Statement Date\s+({FULL_DAY})', 'prior statement date')[1])
-    if closing_day >= start:
-        raise ValueError('Prior reconciliation must end before the current Chase statement starts.')
+    if closing_day > start:
+        raise ValueError('The prior reconciliation ends after the current Chase statement starts.')
     bank = cents(required(text, rf'Statement Ending Balance\s+({MONEY})', 'prior bank balance')[1])
     books = cents(required(text, rf'Register Balance \(as of {FULL_DAY}\)\s+({MONEY})', 'prior register balance')[1])
     outstanding, cleared = [], []
@@ -669,6 +677,11 @@ def run(statement, register, prior_path, aging_path, output, window=5):
     prior_account, prior_bank, prior_book, prior_day, outstanding, prior_cleared = read_prior(prior_path, start)
     if not bank_account == book_account == prior_account:
         raise ValueError('Chase, ResMan, and prior reconciliation account numbers must agree.')
+    if prior_day == start and any(item.day == start for item in bank):
+        raise ValueError(
+            f'Chase has transactions on {start:%m/%d/%Y}, the prior reconciliation cutoff. '
+            'Use a prior reconciliation that ends before those transactions.'
+        )
     if register_start > prior_day + timedelta(days=1) or register_end < end:
         raise ValueError(f'Export the ResMan register for at least {prior_day + timedelta(days=1):%m/%d/%Y} '
                          f'through {end:%m/%d/%Y} to cover the reconciliation period.')
