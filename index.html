@@ -69,17 +69,40 @@ button.sop-trigger:hover:not(:disabled), button.sop-close:hover:not(:disabled) {
 <header><span>GATP Solutions</span><button id="open-sop" class="sop-trigger" type="button" aria-haspopup="dialog" aria-controls="sop">View SOP</button></header>
 <dialog id="sop" aria-labelledby="sop-title">
   <div class="sop-heading">
-    <h2 id="sop-title">Bank matching SOP</h2>
+    <h2 id="sop-title">SOP 04: Updation of banks and prepare matching sheets</h2>
     <button id="close-sop" class="sop-close" type="button" autofocus>Close</button>
   </div>
-  <ol class="sop-steps">
-    <li><strong>Prepare four files for one bank account.</strong> Gather the current Chase statement PDF, the ResMan bank register Excel export, the preceding finalized ResMan reconciliation PDF, and the AP Aging Detail Excel export.</li>
-    <li><strong>Check the date coverage.</strong> The register must cover the day after the prior reconciliation through the Chase statement end date. Use an AP Aging snapshot for the same property dated on or after the statement cutoff.</li>
-    <li><strong>Run the reconciliation.</strong> Select the four files in their labeled fields. Keep the combined size under 4 MB and select Run reconciliation.</li>
-    <li><strong>Review the difference and open items.</strong> Compare Chase closing balance with adjusted books balance. Check unmatched items and use the workbook’s Review Candidates tab to verify proposed PayLease groups and same-amount matches.</li>
-    <li><strong>Save the workbook.</strong> Select Download Excel workbook and retain it with the source reports and any unresolved items.</li>
-  </ol>
-  <p><a href="/sop/sop-04-bank-updation-and-matching.docx" download>Download draft SOP 04 (Word)</a></p>
+  <div class="sop-document">
+    <p>GATP Solutions · Hamilton task list · Draft v1 · 3 Dec 2026</p>
+    <table>
+      <tr><th scope="row">Owner</th><td>Satya</td></tr>
+      <tr><th scope="row">Frequency / time</th><td>2:00 hr (bank updation) + 3:30 hr weekly (matching)</td></tr>
+      <tr><th scope="row">Loom / SOP status</th><td>Loom</td></tr>
+      <tr><th scope="row">Inputs and systems</th><td>Bank transactions for each account; macro file for bank matching</td></tr>
+    </table>
+    <h3>Purpose</h3>
+    <p>Describe how to complete: Updation of banks and prepare matching sheets.</p>
+    <h3>Steps</h3>
+    <p>Draft steps outlined from the task name. Confirm each against the Loom walkthrough before use.</p>
+    <ol>
+      <li>Download or update the latest bank transactions for each account.</li>
+      <li>Paste or import them into the matching file and run the macro.</li>
+      <li>Review matched and unmatched lines.</li>
+      <li>Investigate unmatched items and record the reason for each.</li>
+      <li>Save the matching sheet for the week.</li>
+    </ol>
+    <h3>Checks</h3>
+    <ul>
+      <li>Built-in checking is to be confirmed per the task list. Suggested: bank ending balance equals the matching sheet&#x27;s closing balance.</li>
+    </ul>
+    <h3>Output</h3>
+    <p>Weekly matching sheet with unmatched items listed.</p>
+    <h3>Loom link</h3>
+    <p>[Add Loom link here]</p>
+    <h3>Notes</h3>
+    <p>Automation: macro file for bank matching. No target date set.</p>
+  </div>
+  <p><a href="/sop/sop-04-bank-updation-and-matching.docx" download>Download original Word file</a></p>
 </dialog>
 <main>
   <h1>Matching Statement</h1>
